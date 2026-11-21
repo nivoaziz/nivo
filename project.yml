@@ -1,0 +1,59 @@
+name: CarLyrics
+options:
+  bundleIdPrefix: com.nivo
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Hier deine Apple-Team-ID eintragen (Xcode > Signing & Capabilities)
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+targets:
+  CarLyrics:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    scheme: {}
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: CarLyrics
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        UIBackgroundModes: [location]
+        NSLocationWhenInUseUsageDescription: "CarLyrics nutzt deinen Standort für die Geschwindigkeitsanzeige und um während der Fahrt im Hintergrund aktiv zu bleiben."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "CarLyrics nutzt deinen Standort für die Geschwindigkeitsanzeige und um während der Fahrt im Hintergrund aktiv zu bleiben."
+        CFBundleURLTypes:
+          - CFBundleURLName: spotify-callback
+            CFBundleURLSchemes: [carlyrics]
+    entitlements:
+      path: App/CarLyrics.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.nivo.carlyrics]
+    dependencies:
+      - target: CarLyricsWidget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nivo.carlyrics
+  CarLyricsWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared]
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: CarLyrics
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/CarLyricsWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.nivo.carlyrics]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nivo.carlyrics.widget
