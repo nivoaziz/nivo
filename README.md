@@ -11,3 +11,8 @@ Just for fun
 4. **Anleitung**: Schritt für Schritt mit E-Sys + ENET-Kabel aufs echte iDrive 6 codieren
 
 Codieren auf eigenes Risiko – vorher immer die FDL (.ncd) sichern.
+
+## iD6 Infotainment Simulator
+
+`simulator.html` im Browser öffnen. Bedienung: Mausrad oder ↑/↓ = Controller drehen, Enter = drücken,
+Backspace = Back, M/O/N/R/T = Menu/Option/Nav/Radio/Tel, +/− = Lautstärke. Klicken geht auch.

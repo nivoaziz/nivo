@@ -1,0 +1,356 @@
+<title>iD6 Infotainment Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE everyday toy, one visual world (car at night)
+   IDEA an in-car widescreen display plus a rotary controller console
+   PICTURE the display itself, live and operable, at the top
+   COLOUR deep blue-black glass, cool white ink, signal blue selection, amber for alerts
+   TYPE system sans (car UIs use neutral sans)
+   LAYOUT display full width up to 1100px, console beneath; phone: 4:3 display, console stacked */
+:root{color-scheme:dark;--bg:#07090c;--ink:#e8eef5;--muted:#8796a6;--glass:#0c131c;--glass2:#121c28;--line:#223140;--sel:#2b7fff;--sel2:#1650b8;--amber:#ffb340;--ok:#4cd07d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-block:16px 32px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:20px;font-weight:600;margin:0 0 12px;letter-spacing:-.01em}
+h1 span{color:var(--muted);font-weight:400;font-size:14px;margin-left:8px}
+.bezel{background:linear-gradient(#1a1f26,#0d1014);border-radius:18px;padding:10px;box-shadow:0 0 0 1px #2a313a inset}
+.screen{position:relative;aspect-ratio:16/6.4;container-type:size;background:radial-gradient(120% 140% at 70% -20%,#18283a,var(--glass) 55%);border-radius:10px;overflow:hidden;user-select:none;cursor:default;font-size:4.6cqh;transition:filter .2s}
+.screen.day{--glass:#1c2a3a;--glass2:#24364a;--line:#34485e;background:radial-gradient(120% 140% at 70% -20%,#3a5878,#1c2a3a 60%)}
+.screen.off>*{visibility:hidden}
+@media(max-width:700px){.screen{aspect-ratio:4/3;font-size:3.6cqh}}
+.bar{position:absolute;inset:0 0 auto 0;height:11cqh;display:flex;align-items:center;gap:3cqh;padding:0 4cqh;font-size:.82em;color:var(--muted);background:linear-gradient(#0008,#0000)}
+.bar b{color:var(--ink);font-weight:500}
+.bar .np{margin-left:auto;display:flex;align-items:center;gap:1.4cqh;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar svg{width:3.4cqh;height:3.4cqh}
+.main{position:absolute;inset:11cqh 0 0 0;overflow:hidden}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* home */
+.strip{display:flex;gap:2.4cqh;height:100%;padding:3cqh 4cqh 6cqh;transition:transform .25s ease}
+.tile{flex:0 0 calc((100% - 3*2.4cqh)/4);min-width:0;border-radius:1.6cqh;background:linear-gradient(160deg,var(--glass2),#0a1018);border:.3cqh solid var(--line);padding:3cqh;display:flex;flex-direction:column;gap:1.5cqh;position:relative;overflow:hidden;cursor:pointer}
+@media(max-width:700px){.tile{flex-basis:calc((100% - 2.4cqh)/2)}.tile .big{font-size:1.2em}}
+.tile.sel{border-color:var(--sel);box-shadow:0 0 0 .4cqh var(--sel),0 0 6cqh #2b7fff55}
+.tile h3{margin:0;font-size:.95em;font-weight:600;display:flex;align-items:center;gap:1.6cqh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile h3 svg{width:5cqh;height:5cqh;color:var(--sel);flex:none}
+.tile .big{font-size:1.45em;font-weight:300;line-height:1.1;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tile .sm{font-size:.78em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .mini{flex:1;border-radius:1cqh;overflow:hidden;background:#0a141e}
+.tile .mini svg{width:100%;height:100%}
+/* list */
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);height:100%}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}.side{display:none}}
+.left{display:flex;flex-direction:column;border-right:.3cqh solid var(--line);min-height:0}
+.head{display:flex;align-items:center;gap:1.6cqh;padding:1cqh 4cqh 1.6cqh;font-size:.9em;color:var(--muted)}
+.head svg{width:4cqh;height:4cqh;transform:rotate(180deg)}
+.list{flex:1;overflow:hidden;position:relative;padding-bottom:2cqh}
+.it{display:flex;align-items:center;gap:2cqh;height:11cqh;padding:0 4cqh;border-bottom:.2cqh solid #ffffff10;cursor:pointer;white-space:nowrap}
+.it .l{flex:1;overflow:hidden;text-overflow:ellipsis}
+.it .v{color:var(--muted);font-size:.85em;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.it .ic{width:5cqh;height:5cqh;color:var(--muted)}
+.it.sel{background:linear-gradient(90deg,var(--sel2),var(--sel));color:#fff}
+.it.sel .v,.it.sel .ic{color:#dbe8ff}
+.it.dim{color:var(--muted)}
+.it.edit{background:linear-gradient(90deg,#8a5a10,var(--amber));color:#111}
+.it.edit .v{color:#111}
+.sw{width:7cqh;height:4cqh;border-radius:4cqh;background:#33414f;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:.5cqh;left:.5cqh;width:3cqh;height:3cqh;border-radius:50%;background:#cfd8e2;transition:left .15s}
+.sw.on{background:var(--ok)}.sw.on::after{left:3.5cqh}
+.sl{width:16cqh;height:1.2cqh;background:#33414f;border-radius:1cqh;flex:none;position:relative}
+.sl i{position:absolute;inset:0 auto 0 0;background:currentColor;border-radius:1cqh}
+.radio{width:3.4cqh;height:3.4cqh;border-radius:50%;border:.4cqh solid currentColor;flex:none}
+.radio.on{background:radial-gradient(currentColor 40%,transparent 45%)}
+.side{padding:3cqh 4cqh;display:flex;flex-direction:column;gap:2cqh;overflow:hidden}
+.side h4{margin:0;font-size:.8em;color:var(--muted);font-weight:500}
+.side .big{font-size:1.6em;font-weight:300;line-height:1.1}
+.side .txt{font-size:.85em;color:var(--muted)}
+.card{background:#ffffff0a;border:.2cqh solid var(--line);border-radius:1.4cqh;padding:2.4cqh}
+.prog{height:.9cqh;background:#33414f;border-radius:1cqh;overflow:hidden;margin-top:1.6cqh}.prog i{display:block;height:100%;background:var(--sel)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.6cqh 3cqh;font-size:.85em}.kv span:nth-child(odd){color:var(--muted)}
+.fill{flex:1;border-radius:1.4cqh;overflow:hidden;background:#0a141e;min-height:0}.fill svg{width:100%;height:100%}
+/* full screens */
+.full{position:absolute;inset:0}
+.full svg.map{width:100%;height:100%}
+.guide{position:absolute;left:3cqh;top:3cqh;background:#0b1520e6;border:.2cqh solid var(--line);border-radius:1.6cqh;padding:2.4cqh 3cqh;display:flex;gap:2.4cqh;align-items:center;max-width:60%}
+.guide svg{width:9cqh;height:9cqh;color:var(--ink);flex:none}
+.guide .big{font-size:1.6em;font-weight:300}
+.eta{position:absolute;right:3cqh;bottom:3cqh;background:#0b1520e6;border:.2cqh solid var(--line);border-radius:1.6cqh;padding:1.6cqh 2.6cqh;font-size:.85em;text-align:right}
+.hint{position:absolute;left:3cqh;bottom:3cqh;font-size:.72em;color:var(--muted)}
+.call{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqh;text-align:center}
+.av{width:20cqh;height:20cqh;border-radius:50%;background:linear-gradient(140deg,#2b7fff,#0d3a8a);display:grid;place-items:center;font-size:2em;font-weight:300}
+.endbtn{margin-top:2cqh;background:#d93b3b;border-radius:6cqh;padding:1.6cqh 6cqh;cursor:pointer}
+/* overlays */
+.ovl{position:absolute;right:0;top:0;bottom:0;width:38%;background:#0a1220f2;border-left:.3cqh solid var(--line);padding-top:11cqh;animation:in .18s ease}
+@media(max-width:700px){.ovl{width:70%}}
+@keyframes in{from{transform:translateX(30%);opacity:0}}
+.vol{position:absolute;left:50%;bottom:8cqh;transform:translateX(-50%);background:#0a1220f2;border:.2cqh solid var(--line);border-radius:2cqh;padding:2cqh 3cqh;display:flex;align-items:center;gap:2cqh;font-size:.9em}
+.vol .sl{width:30cqh;color:var(--sel)}
+@media(prefers-reduced-motion:reduce){.strip,.ovl,.sw::after{transition:none;animation:none}}
+/* console */
+.console{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:24px;align-items:center;margin-top:20px;background:linear-gradient(#14181e,#0b0d10);border-radius:18px;padding:20px;box-shadow:0 0 0 1px #262c34 inset}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns.r{justify-content:flex-end}
+.k{min-width:72px;height:44px;padding:0 14px;border-radius:10px;border:1px solid #333b45;background:linear-gradient(#2a3038,#1a1e24);color:#d8dee6;font:600 13px/1 system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
+.k:hover{border-color:#4a5564}.k:active{background:#14181d;transform:translateY(1px)}
+.k:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.ctl{position:relative;width:200px;height:200px}
+.tilt{position:absolute;width:44px;height:44px;border:0;background:none;color:#7d8894;cursor:pointer;font-size:18px}
+.tilt:hover{color:#fff}
+.tilt.u{top:0;left:78px}.tilt.d{bottom:0;left:78px}.tilt.l{left:0;top:78px}.tilt.rr{right:0;top:78px}
+.knob{position:absolute;inset:38px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#59616c,#1c2026 70%);box-shadow:0 6px 14px #000c,0 0 0 4px #0b0d10,0 0 0 5px #3a424c;cursor:grab;touch-action:none}
+.knob:active{cursor:grabbing}
+.ring{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#ffffff22 0 2deg,transparent 2deg 10deg);-webkit-mask:radial-gradient(circle,transparent 60%,#000 62%);mask:radial-gradient(circle,transparent 60%,#000 62%)}
+.cap{position:absolute;inset:30%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3a414a,#15181c);display:grid;place-items:center;color:#8d98a5;font:600 10px system-ui;letter-spacing:.08em}
+.help{margin-top:16px;color:var(--muted);font-size:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 24px}
+.help kbd{font:12px ui-monospace,monospace;background:#1a2028;border:1px solid #2c3540;border-radius:4px;padding:1px 6px;color:var(--ink)}
+@media(max-width:700px){.console{grid-template-columns:minmax(0,1fr);justify-items:center}.btns,.btns.r{justify-content:center}}
+</style>
+
+<div class="wrap">
+  <h1>iD6 Infotainment Simulator <span>Eigener Nachbau im iD6-Stil · kein Original-Fahrzeug</span></h1>
+  <div class="bezel"><div class="screen" id="scr" tabindex="0" aria-label="Display"></div></div>
+  <div class="console">
+    <div class="btns">
+      <button class="k" data-k="menu">MENU</button>
+      <button class="k" data-k="back">BACK</button>
+      <button class="k" data-k="option">OPTION</button>
+      <button class="k" data-k="power">⏻ AUS</button>
+    </div>
+    <div class="ctl" aria-label="Controller">
+      <button class="tilt u" data-k="up" aria-label="Kippen hoch">▲</button>
+      <button class="tilt d" data-k="down" aria-label="Kippen runter">▼</button>
+      <button class="tilt l" data-k="left" aria-label="Kippen links">◀</button>
+      <button class="tilt rr" data-k="right" aria-label="Kippen rechts">▶</button>
+      <div class="knob" id="knob" title="Drehen: ziehen oder Mausrad · Drücken: klicken"><div class="ring" id="ring"></div><div class="cap">PUSH</div></div>
+    </div>
+    <div class="btns r">
+      <button class="k" data-k="radio">RADIO</button>
+      <button class="k" data-k="media">MEDIA</button>
+      <button class="k" data-k="nav">NAV</button>
+      <button class="k" data-k="tel">TEL</button>
+      <button class="k" data-k="voldn">VOL −</button>
+      <button class="k" data-k="mute">MUTE</button>
+      <button class="k" data-k="volup">VOL +</button>
+    </div>
+  </div>
+  <div class="help">
+    <div><kbd>↑</kbd> <kbd>↓</kbd> / Mausrad: Controller drehen</div>
+    <div><kbd>Enter</kbd> / Leertaste: Drücken</div>
+    <div><kbd>←</kbd> <kbd>→</kbd>: Kippen · <kbd>Backspace</kbd>: Back</div>
+    <div><kbd>M</kbd> Menu · <kbd>O</kbd> Option · <kbd>N</kbd> Nav · <kbd>R</kbd> Radio · <kbd>T</kbd> Tel · <kbd>+</kbd>/<kbd>−</kbd> Lautstärke</div>
+  </div>
+</div>
+
+<script>
+{
+const IC={
+ tel:'<path d="M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z"/>',
+ media:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+ nav:'<path d="M3 11l18-8-8 18-2-8z"/>',
+ car:'<path d="M3 13l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v5h-3v-2H6v2H3z"/><path d="M3 13h18"/>',
+ bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+ chev:'<path d="M9 6l6 6-6 6"/>',
+ bt:'<path d="M7 7l10 10-5 4V3l5 4L7 17"/>',
+ sig:'<path d="M4 20v-3M9 20v-7M14 20V9M19 20V4"/>',
+ turn:'<path d="M6 21V11a4 4 0 0 1 4-4h8"/><path d="M14 3l4 4-4 4"/>'};
+const ico=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24">${IC[n]}</svg>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const DEF={vol:12,mute:false,src:'fm',st:0,trk:0,pos:0,play:true,bass:0,treble:0,bal:0,fader:0,bright:100,mode:'auto',h12:false,units:'km',hwy:false,toll:false,ferry:false,welcome:true,home:30,lka:true,pdc:true,acc:true,autolock:true,mirror:true,dev:'Mein Handy',btOn:true,sound:'ausgewogen'};
+let S={...DEF};try{Object.assign(S,JSON.parse(localStorage.getItem('id6sim')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('id6sim',JSON.stringify(S))}catch(e){}};
+
+const FM=[['Antenne Süd','98,4'],['Klassik FM','101,2'],['Rockwelle','89,7'],['Nachrichten 24','93,1'],['Jazz Radio','106,0'],['Stadtradio','95,5']];
+const USB=[['Morgenfahrt','Nachtlicht',214],['Autobahn Blau','Nachtlicht',187],['Tunnel','Kilometer',241],['Regen auf Glas','Kilometer',199],['Letzte Ausfahrt','Fernlicht',260]];
+const CONTACTS=[['Lena Becker','+49 151 5550 1021'],['Max Wolf','+49 170 5550 3388'],['Mama','+49 89 5550 1100'],['Werkstatt Huber','+49 89 5550 7700'],['Papa','+49 160 5550 4512'],['Sara Yilmaz','+49 176 5550 2290']];
+const DEST=[['Zuhause','Lindenstraße 12',14,22],['Arbeit','Gewerbepark 4',23,28],['Marienplatz, München','Altstadt',38,41],['Flughafen Frankfurt','Terminal 1',412,236],['Gardasee, Riva','Italien',384,262]];
+let notes=[['Service','Motoröl-Service in 30 Tagen fällig.'],['Nachricht','Lena: „Bin um 18 Uhr da.“'],['System','Neue Kartendaten verfügbar.']];
+let route=null,call=null,ovl=null,volShow=0,off=false,calls=[['Werkstatt Huber','gestern 16:02','aus'],['Lena Becker','gestern 12:40','ein'],['Max Wolf','Mo 09:15','verpasst']];
+
+const fmt=n=>String(n).padStart(2,'0');
+const clock=()=>{const d=new Date();let h=d.getHours();if(S.h12){const p=h<12?'AM':'PM';h=h%12||12;return `${h}:${fmt(d.getMinutes())} ${p}`}return `${fmt(h)}:${fmt(d.getMinutes())}`};
+const dist=km=>S.units==='km'?`${km.toFixed(km<10?1:0).replace('.',',')} km`:`${(km*.621).toFixed(km<16?1:0).replace('.',',')} mi`;
+const npText=()=>S.src==='fm'?`${FM[S.st][0]} · ${FM[S.st][1]} MHz`:S.src==='usb'?`${USB[S.trk][0]} – ${USB[S.trk][1]}`:S.src==='bt'?`Bluetooth-Audio · ${S.dev}`:'Medien aus';
+const tm=s=>`${Math.floor(s/60)}:${fmt(Math.floor(s%60))}`;
+
+/* ---------- menus ---------- */
+const N=(title,items,o={})=>({title,items,...o});
+const sideMedia=()=>`<h4>Aktuelle Wiedergabe</h4><div class="card"><div class="big">${esc(S.src==='fm'?FM[S.st][0]:S.src==='usb'?USB[S.trk][0]:S.src==='bt'?'Bluetooth-Audio':'Aus')}</div><div class="txt">${esc(S.src==='fm'?'UKW '+FM[S.st][1]+' MHz':S.src==='usb'?USB[S.trk][1]+' · USB':S.src==='bt'?S.dev:'Keine Quelle')}</div>${S.src==='usb'?`<div class="prog"><i style="width:${S.pos/USB[S.trk][2]*100}%"></i></div><div class="txt">${tm(S.pos)} / ${tm(USB[S.trk][2])}</div>`:''}</div><div class="txt">Lautstärke ${S.mute?'stumm':S.vol}</div>`;
+const sideNav=()=>`<h4>${route?'Zielführung aktiv':'Karte'}</h4><div class="fill">${mapSvg(true)}</div>${route?`<div class="txt">${esc(route.n)} · ${dist(route.km)}</div>`:''}`;
+const sideCar=()=>`<h4>Fahrzeugstatus</h4><div class="fill">${carSvg()}</div><div class="txt">Alle Systeme in Ordnung</div>`;
+const sideTel=()=>`<h4>Verbundenes Telefon</h4><div class="card"><div class="big">${esc(S.btOn?S.dev:'Kein Gerät')}</div><div class="txt">${S.btOn?'Bluetooth verbunden · Akku 78 %':'Bluetooth ist aus'}</div></div><h4>Letzter Anruf</h4><div class="txt">${esc(calls[0][0])} · ${esc(calls[0][1])}</div>`;
+const sideInfo=(f)=>{const it=items(f)[f.sel]||{};return `<h4>${esc(f.n.title)}</h4><div class="card"><div class="big">${esc(it.t||'')}</div><div class="txt">${esc(it.d||'Mit dem Controller auswählen und drücken.')}</div></div>`};
+
+const play=(src,i)=>{S.src=src;if(src==='fm')S.st=i;if(src==='usb'){S.trk=i;S.pos=0}S.play=true;save()};
+const M={
+ media:()=>N('Medien/Radio',[
+  {t:'UKW-Radio',go:()=>N('UKW-Radio',()=>FM.map((s,i)=>({t:s[0],v:s[1],on:S.src==='fm'&&S.st===i,run:()=>play('fm',i)})),{side:sideMedia})},
+  {t:'USB-Musik',go:()=>N('USB · Album',()=>USB.map((s,i)=>({t:s[0],v:tm(s[2]),on:S.src==='usb'&&S.trk===i,run:()=>play('usb',i)})),{side:sideMedia})},
+  {t:'Bluetooth-Audio',v:()=>S.btOn?S.dev:'aus',run:()=>{if(S.btOn)play('bt')}},
+  {t:'Medien aus',run:()=>{S.src='off';save()}},
+  {t:'Klang',go:()=>M.sound()}],{side:sideMedia,icon:'media'}),
+ sound:()=>N('Klang',[
+  {t:'Höhen',sl:'treble',min:-9,max:9},{t:'Bässe',sl:'bass',min:-9,max:9},
+  {t:'Balance',sl:'bal',min:-9,max:9,f:v=>v?(v<0?'L ':'R ')+Math.abs(v):'Mitte'},
+  {t:'Fader',sl:'fader',min:-9,max:9,f:v=>v?(v<0?'vorn ':'hinten ')+Math.abs(v):'Mitte'},
+  {t:'Klangprofil',ch:'sound',opts:[['ausgewogen','Ausgewogen'],['bass','Bassbetont'],['sprache','Sprache']]},
+  {t:'Klang zurücksetzen',run:()=>{S.bass=S.treble=S.bal=S.fader=0;save()}}],{side:sideMedia}),
+ nav:()=>N('Navigation',[
+  {t:'Karte',run:()=>push(N('Karte',[],{full:'map'}))},
+  {t:'Ziel eingeben',go:()=>N('Ziele',()=>DEST.map(d=>({t:d[0],v:dist(d[2]),d:d[1]+' · ca. '+d[3]+' min',run:()=>{route={n:d[0],km:d[2],tot:d[2],min:d[3]};push(N('Karte',[],{full:'map'}))}})),{side:sideInfo})},
+  {t:'Zielführung beenden',dim:()=>!route,run:()=>{route=null}},
+  {t:'Routenoptionen',go:()=>N('Routenoptionen',[{t:'Autobahnen meiden',tog:'hwy',d:'Route über Landstraßen.'},{t:'Mautstraßen meiden',tog:'toll',d:'Keine Maut- oder Vignettenstraßen.'},{t:'Fähren meiden',tog:'ferry',d:'Keine Fährverbindungen.'}],{side:sideInfo})}],{side:sideNav,icon:'nav'}),
+ tel:()=>N('Telefon',[
+  {t:'Kontakte',go:()=>N('Kontakte',()=>CONTACTS.map(c=>({t:c[0],v:c[1],run:()=>dial(c[0])})),{side:sideTel})},
+  {t:'Anrufliste',go:()=>N('Anrufliste',()=>calls.map(c=>({t:c[0],v:c[1]+' · '+c[2],run:()=>dial(c[0])})),{side:sideTel})},
+  {t:'Bluetooth',tog:'btOn',d:'Telefon und Audio über Bluetooth.'},
+  {t:'Gerät',ch:'dev',opts:[['Mein Handy','Mein Handy'],['Tablet','Tablet'],['Zweithandy','Zweithandy']]}],{side:sideTel,icon:'tel'}),
+ car:()=>N('Mein Fahrzeug',[
+  {t:'Fahrzeugstatus',go:()=>N('Fahrzeugstatus',[{t:'Reifendruck',v:'2,4 bar · OK',d:'Alle vier Reifen im Sollbereich.'},{t:'Motoröl',v:'OK',d:'Füllstand im grünen Bereich.'},{t:'Service',v:'in 12 400 km',d:'Nächster Motoröl-Service.'},{t:'Bremsen vorn',v:'in 28 000 km'},{t:'Bremsen hinten',v:'in 41 000 km'}],{side:sideCar})},
+  {t:'Bordcomputer',go:()=>N('Bordcomputer',()=>[{t:'Reichweite',v:dist(520)},{t:'Ø Verbrauch',v:S.units==='km'?'6,1 l/100 km':'38,6 mpg'},{t:'Ø Geschwindigkeit',v:S.units==='km'?'54 km/h':'34 mph'},{t:'Fahrzeit',v:'1:42 h'},{t:'Außentemperatur',v:'7 °C'}],{side:sideCar})},
+  {t:'Fahrerassistenz',go:()=>N('Fahrerassistenz',[{t:'Spurhalteassistent',tog:'lka',d:'Warnt beim Verlassen der Spur.'},{t:'Park Distance Control',tog:'pdc',d:'Automatisch beim Rückwärtsgang.'},{t:'Aktiver Tempomat',tog:'acc',d:'Hält Abstand zum Vordermann.'}],{side:sideInfo})},
+  {t:'Licht',go:()=>N('Licht',[{t:'Willkommenslicht',tog:'welcome',d:'Licht beim Entriegeln.'},{t:'Heimleuchten',sl:'home',min:0,max:240,step:10,f:v=>v?v+' s':'aus',d:'Licht nach dem Abschließen.'}],{side:sideInfo})},
+  {t:'Türen/Schlüssel',go:()=>N('Türen/Schlüssel',[{t:'Verriegeln nach Losfahren',tog:'autolock'},{t:'Spiegel anklappen',tog:'mirror',d:'Beim Abschließen.'}],{side:sideInfo})}],{side:sideCar,icon:'car'}),
+ notes:()=>N('Mitteilungen',()=>notes.length?notes.map((n,i)=>({t:n[0],v:n[1],d:n[1]+' Drücken zum Löschen.',run:()=>{notes.splice(i,1)}})):[{t:'Keine Mitteilungen',dim:()=>true}],{side:sideInfo,icon:'bell'}),
+ set:()=>N('Einstellungen',[
+  {t:'Display',go:()=>N('Display',[{t:'Helligkeit',sl:'bright',min:40,max:100,step:5,f:v=>v+' %'},{t:'Modus',ch:'mode',opts:[['auto','Automatisch'],['day','Tag'],['night','Nacht']]}],{side:sideInfo})},
+  {t:'Uhrzeit',ch:'h12',opts:[[false,'24 Stunden'],[true,'12 Stunden (AM/PM)']],d:'Format der Uhr in der Statusleiste.'},
+  {t:'Einheiten',ch:'units',opts:[['km','km, l/100 km'],['mi','Meilen, mpg']],d:'Gilt für Navigation und Bordcomputer.'},
+  {t:'Info',go:()=>N('Info',[{t:'Software',v:'Sim 6.0'},{t:'Kartendaten',v:'2026-2'},{t:'Bluetooth',v:'5.0'}],{side:sideInfo})},
+  {t:'Werkseinstellungen',go:()=>N('Alles zurücksetzen?',[{t:'Abbrechen',run:()=>pop()},{t:'Zurücksetzen',d:'Alle Einstellungen auf Werkszustand.',run:()=>{S={...DEF};save();stack=[{n:HOME,sel:5}]}}],{side:sideInfo})}],{side:sideInfo,icon:'gear'})
+};
+const TILES=[['tel','Telefon'],['media','Medien/Radio'],['nav','Navigation'],['car','Mein Fahrzeug'],['notes','Mitteilungen'],['set','Einstellungen']];
+const HOME={home:true};
+let stack=[{n:HOME,sel:1}];
+const top=()=>stack[stack.length-1];
+const items=f=>typeof f.n.items==='function'?f.n.items():(f.n.items||[]);
+function push(n){stack.push({n,sel:0});}
+function pop(){if(stack.length>1)stack.pop();}
+function jump(key){const i=TILES.findIndex(t=>t[0]===key);stack=[{n:HOME,sel:i},{n:M[key](),sel:0}];}
+function dial(name){call={name,t:0,st:'Verbinde …'};push(N('Anruf',[],{full:'call'}));}
+
+/* ---------- graphics ---------- */
+function mapSvg(small){
+ const R=route;
+ return `<svg class="map" viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice">
+  <rect width="400" height="225" fill="#0d1a26"/>
+  <path d="M-10 60 C80 40 140 90 230 70 S360 30 420 50" stroke="#1d3446" stroke-width="22" fill="none"/>
+  <path d="M0 180 L400 150" stroke="#16283a" stroke-width="5"/><path d="M60 0 L120 225" stroke="#16283a" stroke-width="5"/>
+  <path d="M260 0 L240 225" stroke="#1a3044" stroke-width="7"/><path d="M0 110 L400 120" stroke="#16283a" stroke-width="4"/>
+  <path d="M330 0 L380 225" stroke="#16283a" stroke-width="3"/><path d="M150 225 C170 160 200 140 250 120" stroke="#1a3044" stroke-width="6" fill="none"/>
+  <rect x="20" y="130" width="40" height="30" fill="#12303a"/><rect x="290" y="160" width="60" height="45" fill="#12303a"/>
+  ${R?`<path d="M200 225 L205 170 C210 140 230 125 250 120 L330 118" stroke="#2b7fff" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="330" cy="118" r="7" fill="#ffb340"/>`:''}
+  <path d="M200 ${small?195:200} l-9 18 9-5 9 5z" fill="#fff"/>
+  ${small?'':'<text x="120" y="104" fill="#5f7385" font-size="8" font-family="sans-serif">Ringstraße</text><text x="268" y="40" fill="#5f7385" font-size="8" font-family="sans-serif">Bahnhofstr.</text>'}
+ </svg>`;}
+function carSvg(){return `<svg viewBox="0 0 200 120"><rect width="200" height="120" fill="#0a141e"/>
+ <rect x="70" y="10" width="60" height="100" rx="22" fill="#1a2c3e" stroke="#3a5470"/><rect x="78" y="34" width="44" height="22" rx="6" fill="#0d1a26"/><rect x="78" y="70" width="44" height="18" rx="6" fill="#0d1a26"/>
+ ${[[60,28],[140,28],[60,90],[140,90]].map(([x,y])=>`<rect x="${x-6}" y="${y-10}" width="12" height="20" rx="3" fill="#4cd07d"/><text x="${x<100?x-12:x+12}" y="${y+4}" fill="#e8eef5" font-size="10" text-anchor="${x<100?'end':'start'}" font-family="sans-serif">2,4</text>`).join('')}</svg>`;}
+
+/* ---------- render ---------- */
+const scr=document.getElementById('scr');
+function bar(){return `<div class="bar"><b>${clock()}</b><span>7 °C</span>${S.btOn?ico('bt')+ico('sig'):''}${route?`<span style="color:var(--sel)">${ico('nav')}</span>`:''}<span class="np">${S.src!=='off'?ico('media'):''}${esc(S.mute?'Stumm':npText())}</span></div>`;}
+function tileBody(k){
+ if(k==='tel')return `<div class="big">${esc(S.btOn?S.dev:'—')}</div><div class="sm">${S.btOn?'verbunden':'Bluetooth aus'}</div><div class="sm">Zuletzt: ${esc(calls[0][0])}</div>`;
+ if(k==='media')return `<div class="big">${esc(S.src==='fm'?FM[S.st][0]:S.src==='usb'?USB[S.trk][0]:S.src==='bt'?'Bluetooth':'Aus')}</div><div class="sm">${esc(S.src==='fm'?FM[S.st][1]+' MHz':S.src==='usb'?USB[S.trk][1]:'')}</div>${S.src==='usb'?`<div class="prog"><i style="width:${S.pos/USB[S.trk][2]*100}%"></i></div>`:''}`;
+ if(k==='nav')return `<div class="mini">${mapSvg(true)}</div><div class="sm">${route?esc(route.n)+' · '+dist(route.km):'Kein Ziel'}</div>`;
+ if(k==='car')return `<div class="big">${dist(520)}</div><div class="sm">Reichweite</div><div class="sm">Service in ${S.units==='km'?'12 400 km':'7 700 mi'}</div>`;
+ if(k==='notes')return `<div class="big">${notes.length}</div><div class="sm">${notes.length?esc(notes[0][1]):'Keine neuen Mitteilungen'}</div>`;
+ return `<div class="big">${clock()}</div><div class="sm">Display, Uhrzeit, Einheiten</div>`;}
+function itemRow(it,i,f){
+ const sel=i===f.sel,ed=sel&&f.edit,dim=it.dim&&it.dim();let r='';
+ if(it.tog)r=`<span class="sw ${S[it.tog]?'on':''}"></span>`;
+ else if(it.sl){const v=S[it.sl];r=`<span class="v">${esc(it.f?it.f(v):v)}</span><span class="sl"><i style="width:${(v-it.min)/(it.max-it.min)*100}%"></i></span>`;}
+ else if(it.ch){const o=it.opts.find(o=>o[0]===S[it.ch]);r=`<span class="v">${esc(o?o[1]:'')}</span>${ico('chev','i ic')}`;}
+ else if(it.radio!==undefined)r=`<span class="radio ${it.radio?'on':''}"></span>`;
+ else{const v=typeof it.v==='function'?it.v():it.v;if(v)r=`<span class="v">${esc(v)}</span>`;if(it.go)r+=ico('chev','i ic');}
+ const mark=it.on?`<span style="color:${sel?'#fff':'var(--sel)'}">${ico('media','i ic')}</span>`:'';
+ return `<div class="it ${sel?'sel':''} ${ed?'edit':''} ${dim?'dim':''}" data-i="${i}">${mark}<span class="l">${esc(it.t)}</span>${r}</div>`;}
+function render(){
+ scr.classList.toggle('off',off);
+ const mode=S.mode==='auto'?(new Date().getHours()>=7&&new Date().getHours()<19?'day':'night'):S.mode;
+ scr.classList.toggle('day',mode==='day');scr.style.filter=`brightness(${S.bright/100})`;
+ if(off){scr.innerHTML='';return;}
+ const f=top();let h='';
+ if(f.n.home){
+  h=`<div class="main"><div class="strip" id="strip">${TILES.map((t,i)=>`<div class="tile ${i===f.sel?'sel':''}" data-i="${i}"><h3>${ico(t[0]==='notes'?'bell':t[0]==='set'?'gear':t[0])}${t[1]}</h3>${tileBody(t[0])}</div>`).join('')}</div></div>`;
+ }else if(f.n.full==='map'){
+  h=`<div class="full">${mapSvg(false)}${route?`<div class="guide">${ico('turn')}<div><div class="big">${dist(Math.max(.1,route.km%1.3))}</div><div>dann rechts · Bahnhofstr.</div></div></div><div class="eta"><b>${esc(route.n)}</b><br>${dist(route.km)} · ${Math.max(1,Math.round(route.min*route.km/route.tot))} min</div>`:''}<div class="hint">BACK: zurück · Drücken: Menü Navigation</div></div>`;
+ }else if(f.n.full==='call'){
+  h=`<div class="main"><div class="call"><div class="av">${esc(call.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div style="font-size:1.4em">${esc(call.name)}</div><div style="color:var(--muted)">${call.t<3?'Verbinde …':'Gespräch '+tm(call.t-3)}</div><div class="endbtn" id="end">Auflegen</div></div></div>`;
+ }else{
+  const its=items(f);if(f.sel>=its.length)f.sel=Math.max(0,its.length-1);
+  h=`<div class="main"><div class="cols"><div class="left"><div class="head">${stack.length>1?ico('chev'):''}${esc(f.n.title)}</div><div class="list" id="list">${its.map((it,i)=>itemRow(it,i,f)).join('')}</div></div><div class="side">${f.n.side?f.n.side(f):''}</div></div></div>`;
+ }
+ if(ovl)h+=`<div class="ovl"><div class="head">Optionen</div><div class="list">${ovl.items.map((it,i)=>`<div class="it ${i===ovl.sel?'sel':''}" data-o="${i}"><span class="l">${esc(it.t)}</span></div>`).join('')}</div></div>`;
+ if(volShow>0)h+=`<div class="vol">${ico('media')}<span class="sl"><i style="width:${S.mute?0:S.vol/30*100}%"></i></span><span>${S.mute?'stumm':S.vol}</span></div>`;
+ scr.innerHTML=bar()+h;
+ const strip=document.getElementById('strip');
+ if(strip){const per=matchMedia('(max-width:700px)').matches?2:4;const first=Math.max(0,Math.min(f.sel-Math.floor(per/2),TILES.length-per));const step=strip.children[1].offsetLeft-strip.children[0].offsetLeft;strip.style.transform=`translateX(-${first*step}px)`;}
+ const list=document.getElementById('list');
+ if(list){const el=list.querySelector('.sel');if(el){const lh=el.offsetHeight,vis=list.clientHeight;list.scrollTop=Math.max(0,el.offsetTop-list.offsetTop-vis+lh*2);}}
+}
+
+/* ---------- input ---------- */
+function activate(f,it){
+ if(!it||(it.dim&&it.dim()))return;
+ if(it.go)push(it.go());
+ else if(it.tog){S[it.tog]=!S[it.tog];save();}
+ else if(it.sl)f.edit=true;
+ else if(it.ch)push(N(it.t,()=>it.opts.map(o=>({t:o[1],radio:S[it.ch]===o[0],run:()=>{S[it.ch]=o[0];save();pop();}})),{side:sideInfo}));
+ else if(it.run)it.run();}
+function key(k){
+ if(k==='power'){off=!off;ovl=null;return render();}
+ if(off){off=false;return render();}
+ if(k==='volup'||k==='voldn'||k==='mute'){if(k==='mute')S.mute=!S.mute;else{S.mute=false;S.vol=Math.max(0,Math.min(30,S.vol+(k==='volup'?1:-1)));}volShow=3;save();return render();}
+ if(k==='menu'){ovl=null;stack=[{n:HOME,sel:top().n.home?top().sel:Math.max(0,TILES.findIndex(t=>stack[1]&&stack[1].n.icon&&M[t[0]]().icon===stack[1].n.icon))}];return render();}
+ if(k==='radio'||k==='media'){ovl=null;jump('media');if(k==='radio')push(M.media().items[0].go());return render();}
+ if(k==='nav'){ovl=null;jump('nav');push(N('Karte',[],{full:'map'}));return render();}
+ if(k==='tel'){ovl=null;jump('tel');return render();}
+ if(k==='option'){ovl=ovl?null:{sel:0,items:[{t:'Klang',run:()=>{jump('media');push(M.sound())}},{t:'Display',run:()=>{jump('set');push(M.set().items[0].go())}},{t:'Bildschirm aus',run:()=>{off=true}},{t:'Startseite',run:()=>{stack=[{n:HOME,sel:0}]}}]};return render();}
+ if(ovl){if(k==='cw'||k==='down')ovl.sel=(ovl.sel+1)%ovl.items.length;else if(k==='ccw'||k==='up')ovl.sel=(ovl.sel+ovl.items.length-1)%ovl.items.length;else if(k==='push'||k==='right'){const it=ovl.items[ovl.sel];ovl=null;it.run();}else if(k==='back'||k==='left')ovl=null;return render();}
+ const f=top();
+ if(f.n.home){const n=TILES.length;if(k==='cw'||k==='right'||k==='down')f.sel=Math.min(n-1,f.sel+1);else if(k==='ccw'||k==='left'||k==='up')f.sel=Math.max(0,f.sel-1);else if(k==='push')push(M[TILES[f.sel][0]]());return render();}
+ if(f.n.full==='map'){if(k==='back'||k==='left')pop();else if(k==='push')stack.length>2?pop():push(M.nav());return render();}
+ if(f.n.full==='call'){if(k==='push'||k==='back'){calls.unshift([call.name,'gerade eben','aus']);call=null;pop();}return render();}
+ const its=items(f),it=its[f.sel];
+ if(f.edit){const st=it.step||1;if(k==='cw'||k==='down'||k==='right')S[it.sl]=Math.min(it.max,S[it.sl]+st);else if(k==='ccw'||k==='up'||k==='left')S[it.sl]=Math.max(it.min,S[it.sl]-st);else if(k==='push'||k==='back')f.edit=false;save();return render();}
+ if(k==='cw'||k==='down')f.sel=Math.min(its.length-1,f.sel+1);
+ else if(k==='ccw'||k==='up')f.sel=Math.max(0,f.sel-1);
+ else if(k==='push'||k==='right')activate(f,it);
+ else if(k==='back'||k==='left')pop();
+ render();}
+
+document.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>{key(b.dataset.k);}));
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
+ const m={ArrowUp:'ccw',ArrowDown:'cw',ArrowLeft:'left',ArrowRight:'right',Enter:'push',' ':'push',Backspace:'back',Escape:'back',m:'menu',o:'option',n:'nav',r:'radio',t:'tel','+':'volup','-':'voldn'}[e.key.length===1?e.key.toLowerCase():e.key];
+ if(m){e.preventDefault();const f=top();if(f.n.home&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))key(e.key==='ArrowLeft'?'ccw':'cw');else key(m);}});
+let wheelT=0;
+function onWheel(e){e.preventDefault();const now=Date.now();if(now-wheelT<70)return;wheelT=now;turn(e.deltaY>0?1:-1);}
+scr.addEventListener('wheel',onWheel,{passive:false});
+scr.addEventListener('click',e=>{
+ if(off){off=false;return render();}
+ if(e.target.id==='end')return key('push');
+ const o=e.target.closest('[data-o]');if(o&&ovl){ovl.sel=+o.dataset.o;return key('push');}
+ const t=e.target.closest('[data-i]');const f=top();
+ if(t){const i=+t.dataset.i;if(f.n.home){f.sel=i;return key('push');}if(f.edit&&i!==f.sel)f.edit=false;f.sel=i;render();return key('push');}
+ if(e.target.closest('.head'))return key('back');
+ if(f.n.full==='map')key('push');});
+/* knob */
+const knob=document.getElementById('knob'),ring=document.getElementById('ring');let ang=0,drag=null;
+function turn(d){ang+=d*12;ring.style.transform=`rotate(${ang}deg)`;key(d>0?'cw':'ccw');}
+knob.addEventListener('wheel',onWheel,{passive:false});
+knob.addEventListener('pointerdown',e=>{const r=knob.getBoundingClientRect();drag={cx:r.left+r.width/2,cy:r.top+r.height/2,a:Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2),acc:0,moved:false};knob.setPointerCapture(e.pointerId);});
+knob.addEventListener('pointermove',e=>{if(!drag)return;const a=Math.atan2(e.clientY-drag.cy,e.clientX-drag.cx);let d=(a-drag.a)*180/Math.PI;if(d>180)d-=360;if(d<-180)d+=360;drag.a=a;drag.acc+=d;while(Math.abs(drag.acc)>=20){const s=Math.sign(drag.acc);drag.acc-=s*20;drag.moved=true;turn(s);}});
+knob.addEventListener('pointerup',()=>{if(drag&&!drag.moved)key('push');drag=null;});
+/* tick */
+setInterval(()=>{
+ if(S.src==='usb'&&S.play){S.pos++;if(S.pos>=USB[S.trk][2]){S.trk=(S.trk+1)%USB.length;S.pos=0;}}
+ if(route){route.km=Math.max(0,route.km-0.02);if(route.km<=0){route=null;notes.unshift(['Navigation','Ziel erreicht.']);}}
+ if(call)call.t++;
+ if(volShow>0)volShow--;
+ render();
+},1000);
+render();
+}
+</script>
