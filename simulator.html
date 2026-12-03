@@ -102,7 +102,27 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .cap{position:absolute;inset:30%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3a414a,#15181c);display:grid;place-items:center;color:#8d98a5;font:600 10px system-ui;letter-spacing:.08em}
 .help{margin-top:16px;color:var(--muted);font-size:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 24px}
 .help kbd{font:12px ui-monospace,monospace;background:#1a2028;border:1px solid #2c3540;border-radius:4px;padding:1px 6px;color:var(--ink)}
-@media(max-width:700px){.console{grid-template-columns:minmax(0,1fr);justify-items:center}.btns,.btns.r{justify-content:center}}
+@media(max-width:700px){
+.cols{grid-template-columns:minmax(0,1fr)}.side{display:none}.screen{aspect-ratio:1/1}
+h1{font-size:17px;margin-bottom:8px}h1 span{display:block;margin:2px 0 0;font-size:12px}
+.bezel{padding:6px;border-radius:14px}
+.console{grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:12px;padding:12px;margin-top:12px}
+.btns,.btns.r{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.btns.r .k[data-k="voldn"]{grid-column:1/2}
+.k{min-width:0;padding:0 4px;font-size:12px}
+.ctl{width:170px;height:170px;justify-self:center}.tilt.u,.tilt.d{left:63px}.tilt.l,.tilt.rr{top:63px}.knob{inset:32px}}
+@media(hover:none){.help{display:none}}
+@media(orientation:landscape) and (max-height:520px){
+body{padding-block:8px}
+.wrap{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:10px;align-items:start}
+h1,.help{display:none}
+.bezel{padding:5px}.screen{aspect-ratio:auto;height:calc(100svh - 30px);font-size:4.6cqh}
+.console{margin:0;grid-template-columns:minmax(0,1fr);gap:8px;padding:8px;justify-items:stretch;max-height:calc(100svh - 16px);overflow:auto}
+.btns,.btns.r{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.k{min-width:0;height:36px;padding:0 2px;font-size:11px}
+.ctl{width:130px;height:130px;justify-self:center}.tilt{width:32px;height:32px;font-size:14px}.tilt.u,.tilt.d{left:49px}.tilt.l,.tilt.rr{top:49px}.knob{inset:28px}
+.tile{flex-basis:calc((100% - 2*2.4cqh)/3)}.cols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.side{display:flex}}
+.screen{touch-action:none}
 </style>
 
 <div class="wrap">
@@ -133,6 +153,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
     </div>
   </div>
   <div class="help">
+    <div>Am Handy: auf dem Display wischen = drehen, tippen = drücken</div>
     <div><kbd>↑</kbd> <kbd>↓</kbd> / Mausrad: Controller drehen</div>
     <div><kbd>Enter</kbd> / Leertaste: Drücken</div>
     <div><kbd>←</kbd> <kbd>→</kbd>: Kippen · <kbd>Backspace</kbd>: Back</div>
@@ -286,7 +307,7 @@ function render(){
  if(volShow>0)h+=`<div class="vol">${ico('media')}<span class="sl"><i style="width:${S.mute?0:S.vol/30*100}%"></i></span><span>${S.mute?'stumm':S.vol}</span></div>`;
  scr.innerHTML=bar()+h;
  const strip=document.getElementById('strip');
- if(strip){const per=matchMedia('(max-width:700px)').matches?2:4;const first=Math.max(0,Math.min(f.sel-Math.floor(per/2),TILES.length-per));const step=strip.children[1].offsetLeft-strip.children[0].offsetLeft;strip.style.transform=`translateX(-${first*step}px)`;}
+ if(strip){const per=matchMedia('(orientation:landscape) and (max-height:520px)').matches?3:matchMedia('(max-width:700px)').matches?2:4;const first=Math.max(0,Math.min(f.sel-Math.floor(per/2),TILES.length-per));const step=strip.children[1].offsetLeft-strip.children[0].offsetLeft;strip.style.transform=`translateX(-${first*step}px)`;}
  const list=document.getElementById('list');
  if(list){const el=list.querySelector('.sel');if(el){const lh=el.offsetHeight,vis=list.clientHeight;list.scrollTop=Math.max(0,el.offsetTop-list.offsetTop-vis+lh*2);}}
 }
@@ -328,7 +349,14 @@ addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,text
 let wheelT=0;
 function onWheel(e){e.preventDefault();const now=Date.now();if(now-wheelT<70)return;wheelT=now;turn(e.deltaY>0?1:-1);}
 scr.addEventListener('wheel',onWheel,{passive:false});
+let sw=null,swUsed=false;
+scr.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;sw={x:e.clientX,y:e.clientY,acc:0};swUsed=false;});
+scr.addEventListener('pointermove',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw.x=e.clientX;sw.y=e.clientY;
+ const hz=top().n.home;sw.acc+=hz?-dx:dy*-1;const step=hz?50:34;
+ while(Math.abs(sw.acc)>=step){const d=Math.sign(sw.acc);sw.acc-=d*step;swUsed=true;turn(d);}});
+scr.addEventListener('pointerup',()=>{sw=null;});scr.addEventListener('pointercancel',()=>{sw=null;});
 scr.addEventListener('click',e=>{
+ if(swUsed){swUsed=false;return;}
  if(off){off=false;return render();}
  if(e.target.id==='end')return key('push');
  const o=e.target.closest('[data-o]');if(o&&ovl){ovl.sel=+o.dataset.o;return key('push');}
