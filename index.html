@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iDrive 6 Coding-Planer</title>
+<style>
+  :root {
+    --bg: #0b0f14; --panel: #131a22; --panel2: #1a232e; --line: #26323f;
+    --text: #e6edf3; --muted: #8b9bab; --accent: #2f8cff; --accent2: #1c6fd6;
+    --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 20px;
+    background: linear-gradient(180deg, #16202b, #0f151c); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: .3px; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  nav { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+  nav button { background: transparent; color: var(--muted); border: 1px solid transparent;
+    padding: 7px 14px; border-radius: 6px; cursor: pointer; font: inherit; }
+  nav button.active { color: var(--text); background: var(--panel2); border-color: var(--line);
+    box-shadow: inset 0 -2px 0 var(--accent); }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 60px; }
+  section { display: none; } section.active { display: block; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 12px; font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea { width: 100%; background: var(--panel2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: inherit; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .btn { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 8px 14px;
+    cursor: pointer; font: inherit; white-space: nowrap; }
+  .btn:hover { background: var(--accent2); }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  .btn.ghost:hover { background: var(--panel2); }
+  .btn.danger { background: transparent; border: 1px solid #5a2a2a; color: var(--bad); }
+  .btn.small { padding: 4px 10px; font-size: 13px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .toolbar input { flex: 1; min-width: 200px; }
+  .toolbar select { width: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 500; }
+  td code, code { background: var(--panel2); padding: 1px 6px; border-radius: 4px; font-size: 13px;
+    font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+  td input { padding: 5px 8px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 10px;
+    border: 1px solid var(--line); color: var(--muted); margin-right: 4px; }
+  .tag.ok { color: var(--ok); border-color: #2a4a32; }
+  .tag.warn { color: var(--warn); border-color: #4d3c1a; }
+  .tag.bad { color: var(--bad); border-color: #5a2a2a; }
+  .muted { color: var(--muted); }
+  .note { border-left: 3px solid var(--warn); background: #1d1a12; padding: 10px 14px; border-radius: 0 6px 6px 0; margin-bottom: 16px; }
+  .note.info { border-color: var(--accent); background: #101a26; }
+  ol li, ul li { margin-bottom: 6px; }
+  .table-wrap { overflow-x: auto; }
+  .empty { text-align: center; padding: 30px; color: var(--muted); }
+  .stat { font-size: 13px; color: var(--muted); }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--panel2);
+    border: 1px solid var(--line); padding: 10px 18px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  @media (max-width: 700px) { header { flex-wrap: wrap; } nav { margin-left: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>iDrive 6 Coding-Planer</h1>
+    <div class="sub">NBT EVO (ID5 / ID6) · Planen am PC → Codieren mit E-Sys</div>
+  </div>
+  <nav id="tabs">
+    <button data-tab="fahrzeug" class="active">1 · Fahrzeug</button>
+    <button data-tab="katalog">2 · Katalog</button>
+    <button data-tab="plan">3 · Mein Plan <span id="planCount"></span></button>
+    <button data-tab="anleitung">4 · Anleitung E-Sys</button>
+  </nav>
+</header>
+
+<main>
+  <!-- FAHRZEUG -->
+  <section id="fahrzeug" class="active">
+    <div class="note">
+      <b>Wichtig:</b> Codieren erfolgt auf eigenes Risiko. Vor jeder Änderung den
+      Originalwert notieren (Spalte „Original“ im Plan) und eine FDL-Sicherung in E-Sys speichern.
+      Funktionsnamen können je nach I-Stufe abweichen – immer in E-Sys prüfen.
+    </div>
+    <div class="card">
+      <h2>Fahrzeugprofil</h2>
+      <div class="grid">
+        <div><label>Modell / Baureihe</label><input id="v_model" placeholder="z. B. F30 320d"></div>
+        <div><label>Baujahr</label><input id="v_year" placeholder="z. B. 2017"></div>
+        <div><label>FIN (letzte 7 Stellen)</label><input id="v_vin" maxlength="7" placeholder="z. B. AB12345"></div>
+        <div><label>Headunit</label>
+          <select id="v_hu">
+            <option value="NBT EVO ID6">NBT EVO – ID6</option>
+            <option value="NBT EVO ID5">NBT EVO – ID5</option>
+            <option value="NBT">NBT (ältere Generation)</option>
+          </select></div>
+        <div><label>I-Stufe (Integrationsstand)</label><input id="v_istep" placeholder="z. B. F020-19-07-550"></div>
+        <div><label>Steuergerät-Name in E-Sys</label><input id="v_ecu" value="HU_NBT2"></div>
+      </div>
+      <div style="margin-top:12px"><label>Notizen</label><textarea id="v_notes" rows="3" placeholder="Ausstattung, FSC-Status, Besonderheiten …"></textarea></div>
+    </div>
+    <div class="card">
+      <h2>Daten sichern</h2>
+      <div class="row">
+        <button class="btn" id="exportJson">Projekt exportieren (.json)</button>
+        <label class="btn ghost" style="margin:0;color:var(--text);font-size:15px">Projekt importieren
+          <input type="file" id="importJson" accept=".json" hidden></label>
+        <button class="btn danger" id="resetAll">Alles zurücksetzen</button>
+      </div>
+      <p class="stat">Alles wird automatisch lokal im Browser gespeichert. Für ein dauerhaftes Backup den Export nutzen.</p>
+    </div>
+  </section>
+
+  <!-- KATALOG -->
+  <section id="katalog">
+    <div class="card">
+      <h2>Codier-Katalog</h2>
+      <div class="toolbar">
+        <input id="search" placeholder="Suchen (z. B. Video, Sport, Disclaimer) …">
+        <select id="catFilter"></select>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Funktion</th><th>Steuergerät / Parameter</th><th>Neuer Wert</th><th>Hinweis</th><th></th></tr></thead>
+        <tbody id="catalogBody"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>Eigene Codierung hinzufügen</h2>
+      <div class="grid">
+        <div><label>Bezeichnung</label><input id="c_title" placeholder="z. B. Startlogo ändern"></div>
+        <div><label>Steuergerät</label><input id="c_ecu" placeholder="HU_NBT2"></div>
+        <div><label>Parameter (Funktionsname)</label><input id="c_param" placeholder="NAME_DES_PARAMETERS"></div>
+        <div><label>Neuer Wert</label><input id="c_value" placeholder="aktiv / nicht_aktiv / FF …"></div>
+      </div>
+      <div style="margin-top:12px"><button class="btn" id="addCustom">Zum Plan hinzufügen</button></div>
+    </div>
+  </section>
+
+  <!-- PLAN -->
+  <section id="plan">
+    <div class="card">
+      <h2>Mein Codier-Plan</h2>
+      <div class="toolbar">
+        <button class="btn" id="exportTxt">Checkliste für E-Sys (.txt)</button>
+        <button class="btn ghost" id="exportCsv">Tabelle (.csv)</button>
+        <button class="btn ghost" id="copyTxt">Checkliste kopieren</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>✓</th><th>Funktion</th><th>Steuergerät</th><th>Parameter</th><th>Original</th><th>Neu</th><th></th></tr></thead>
+        <tbody id="planBody"></tbody>
+      </table></div>
+      <p class="stat" id="planStat"></p>
+    </div>
+  </section>
+
+  <!-- ANLEITUNG -->
+  <section id="anleitung">
+    <div class="note info">So kommt dein Plan auf das echte iDrive 6. Die Software schreibt nichts selbst ins Auto – das macht E-Sys über das ENET-Kabel.</div>
+    <div class="card">
+      <h2>Was du brauchst</h2>
+      <ul>
+        <li>Windows-PC/Laptop mit LAN-Anschluss (oder USB-LAN-Adapter)</li>
+        <li>ENET-Kabel (OBD2 → RJ45)</li>
+        <li>E-Sys + passende PSdZData (zur I-Stufe deines Autos) und ein E-Sys-Token/Launcher</li>
+        <li>Batterieladegerät (empfohlen) – Spannung beim Codieren stabil halten</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Ablauf</h2>
+      <ol>
+        <li>Zündung an (Motor aus), Ladegerät anschließen, ENET-Kabel an OBD und PC stecken.</li>
+        <li>E-Sys starten → <b>Connect</b> → Target passend zur Baureihe (z. B. <code>F020</code>) → <i>Connection via VIN</i>.</li>
+        <li><b>Expert Mode → Coding</b> → <i>Read</i> beim FA (Fahrzeugauftrag) → <i>Activate FA</i>.</li>
+        <li>SVT lesen → Steuergerät <code>HU_NBT2</code> suchen → CAFD-Eintrag rechtsklicken → <b>Read Coding</b>.</li>
+        <li><b>Sicherung:</b> Die gelesene FDL-Datei (<code>.ncd</code>) kopieren und aufbewahren.</li>
+        <li>CAFD rechtsklicken → <b>Edit FDL</b> → mit der Suche (Strg+F) die Parameter aus deinem Plan suchen.</li>
+        <li>Aktuellen Wert in die Spalte „Original“ im Plan eintragen, dann den neuen Wert in E-Sys auswählen.</li>
+        <li>Speichern (Disketten-Symbol) → zurück → Steuergerät rechtsklicken → <b>Code FDL</b>.</li>
+        <li>Headunit startet neu (ggf. Zündung aus/an). Funktion prüfen, im Plan abhaken.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h2>Rückgängig machen</h2>
+      <p>Entweder die gesicherte <code>.ncd</code> zurückcodieren, oder in E-Sys die Werte aus der Spalte „Original“ eintragen und erneut <b>Code FDL</b>. Mit „Code default values“ wird das Steuergerät auf Werkszustand laut FA gesetzt.</p>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- Katalog: bekannte NBT-EVO-Codierungen (immer in E-Sys prüfen!) ----
+const CATALOG = [
+  { id:"vim1", cat:"Multimedia", title:"Video während der Fahrt", ecu:"HU_NBT2", param:"VIDEO_NUR_BEI_STILLSTAND", value:"nicht_aktiv",
+    note:"Nur Beifahrer! In DE ist Ablenkung des Fahrers verboten (§ 23 StVO).", level:"warn" },
+  { id:"vim2", cat:"Multimedia", title:"Speedlock Untergrenze aufheben", ecu:"HU_NBT2", param:"SPEEDLOCK_X_KMH_MIN", value:"FF",
+    note:"Gehört zu „Video während der Fahrt“.", level:"warn" },
+  { id:"vim3", cat:"Multimedia", title:"Speedlock Obergrenze aufheben", ecu:"HU_NBT2", param:"SPEEDLOCK_X_KMH_MAX", value:"FF",
+    note:"Gehört zu „Video während der Fahrt“.", level:"warn" },
+  { id:"disc", cat:"Komfort", title:"Rechtlichen Hinweis beim Start ausblenden", ecu:"HU_NBT2", param:"LEGAL_DISCLAIMER_TIME", value:"kein_text",
+    note:"Entfernt die Bestätigungsmeldung nach dem Start.", level:"ok" },
+  { id:"sport", cat:"Anzeige", title:"Sportanzeigen (Leistung / Drehmoment)", ecu:"HU_NBT2", param:"SPORT_DISPLAYS", value:"aktiv",
+    note:"Name je nach I-Stufe evtl. abweichend – in FDL nach „SPORT“ suchen.", level:"ok" },
+  { id:"id6ui", cat:"Anzeige", title:"ID6-Optik auf ID5-Unit", ecu:"HU_NBT2", param:"HMI_ID5_PLUS_PLUS", value:"aktiv",
+    note:"Nur für NBT EVO mit ID5. Fortgeschritten – vorher Backup!", level:"bad" },
+];
+
+// ---- Zustand ----
+const KEY = "idrive6-coding-planer-v1";
+const VFIELDS = ["model","year","vin","hu","istep","ecu","notes"];
+let state = { vehicle:{ ecu:"HU_NBT2", hu:"NBT EVO ID6" }, plan:[] };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.plan) state = s; } catch(e) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),1800); }
+
+// ---- Tabs ----
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x===b));
+  document.querySelectorAll("main section").forEach(s => s.classList.toggle("active", s.id===b.dataset.tab));
+});
+
+// ---- Fahrzeug ----
+function loadVehicle(){ VFIELDS.forEach(f => { const el=$("#v_"+f); if (state.vehicle[f]!=null) el.value=state.vehicle[f]; }); }
+VFIELDS.forEach(f => $("#v_"+f).addEventListener("input", e => { state.vehicle[f]=e.target.value; save(); }));
+
+// ---- Katalog ----
+const cats = ["Alle", ...new Set(CATALOG.map(c=>c.cat))];
+$("#catFilter").innerHTML = cats.map(c=>`<option>${c}</option>`).join("");
+function renderCatalog(){
+  const q = $("#search").value.toLowerCase(), cat = $("#catFilter").value;
+  const rows = CATALOG.filter(c => (cat==="Alle"||c.cat===cat) &&
+    (c.title+c.param+c.note+c.ecu).toLowerCase().includes(q));
+  $("#catalogBody").innerHTML = rows.length ? rows.map(c => {
+    const inPlan = state.plan.some(p=>p.src===c.id);
+    return `<tr>
+      <td><b>${esc(c.title)}</b><br><span class="tag">${esc(c.cat)}</span></td>
+      <td><code>${esc(c.ecu)}</code><br><code>${esc(c.param)}</code></td>
+      <td><code>${esc(c.value)}</code></td>
+      <td><span class="tag ${c.level}">${c.level==="ok"?"einfach":c.level==="warn"?"Achtung":"riskant"}</span> <span class="muted">${esc(c.note)}</span></td>
+      <td>${inPlan?'<span class="tag ok">im Plan</span>':`<button class="btn small" data-add="${c.id}">+ Plan</button>`}</td>
+    </tr>`; }).join("") : `<tr><td colspan="5" class="empty">Nichts gefunden.</td></tr>`;
+}
+$("#search").oninput = renderCatalog; $("#catFilter").onchange = renderCatalog;
+$("#catalogBody").onclick = e => {
+  const id = e.target.dataset.add; if (!id) return;
+  const c = CATALOG.find(x=>x.id===id);
+  state.plan.push({ uid:Date.now()+Math.random(), src:c.id, title:c.title, ecu:c.ecu, param:c.param, original:"", value:c.value, done:false });
+  save(); renderAll(); toast("Zum Plan hinzugefügt");
+};
+$("#addCustom").onclick = () => {
+  const t=$("#c_title").value.trim(), ecu=$("#c_ecu").value.trim()||state.vehicle.ecu||"HU_NBT2",
+        p=$("#c_param").value.trim(), v=$("#c_value").value.trim();
+  if (!t || !p || !v) return toast("Bitte Bezeichnung, Parameter und Wert ausfüllen");
+  state.plan.push({ uid:Date.now()+Math.random(), src:"custom", title:t, ecu, param:p, original:"", value:v, done:false });
+  ["title","ecu","param","value"].forEach(f=>$("#c_"+f).value="");
+  save(); renderAll(); toast("Eigene Codierung hinzugefügt");
+};
+
+// ---- Plan ----
+function renderPlan(){
+  const P = state.plan;
+  $("#planCount").textContent = P.length ? `(${P.length})` : "";
+  $("#planBody").innerHTML = P.length ? P.map((p,i) => `<tr>
+      <td><input type="checkbox" data-i="${i}" data-f="done" ${p.done?"checked":""} style="width:auto"></td>
+      <td>${esc(p.title)}</td>
+      <td><input data-i="${i}" data-f="ecu" value="${esc(p.ecu)}"></td>
+      <td><input data-i="${i}" data-f="param" value="${esc(p.param)}"></td>
+      <td><input data-i="${i}" data-f="original" value="${esc(p.original)}" placeholder="vorher notieren!"></td>
+      <td><input data-i="${i}" data-f="value" value="${esc(p.value)}"></td>
+      <td><button class="btn danger small" data-del="${i}">✕</button></td>
+    </tr>`).join("") : `<tr><td colspan="7" class="empty">Noch leer – füge im Katalog Codierungen hinzu.</td></tr>`;
+  const done = P.filter(p=>p.done).length, noOrig = P.filter(p=>!p.original).length;
+  $("#planStat").textContent = P.length ? `${done} von ${P.length} erledigt` + (noOrig?` · ${noOrig} ohne notierten Originalwert`:"") : "";
+}
+$("#planBody").addEventListener("input", e => {
+  const i=e.target.dataset.i, f=e.target.dataset.f; if (i==null) return;
+  state.plan[i][f] = f==="done" ? e.target.checked : e.target.value; save();
+  if (f==="done" || f==="original") { const s=$("#planStat"); renderPlanStatOnly(); }
+});
+function renderPlanStatOnly(){ const P=state.plan, done=P.filter(p=>p.done).length, no=P.filter(p=>!p.original).length;
+  $("#planStat").textContent = `${done} von ${P.length} erledigt` + (no?` · ${no} ohne notierten Originalwert`:""); }
+$("#planBody").addEventListener("click", e => {
+  const d=e.target.dataset.del; if (d==null) return;
+  state.plan.splice(+d,1); save(); renderAll();
+});
+
+// ---- Export ----
+function download(name, text, type){ const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+function checklist(){
+  const v=state.vehicle, L=[];
+  L.push("iDrive 6 – Codier-Checkliste für E-Sys", "=".repeat(40));
+  L.push(`Fahrzeug : ${v.model||"-"} (${v.year||"-"})`, `FIN      : ${v.vin||"-"}`, `Headunit : ${v.hu||"-"}`, `I-Stufe  : ${v.istep||"-"}`, "");
+  L.push("VORHER: FDL lesen und .ncd sichern!", "");
+  const byEcu = {};
+  state.plan.forEach(p => (byEcu[p.ecu] ||= []).push(p));
+  for (const ecu in byEcu) {
+    L.push(`[${ecu}]`);
+    byEcu[ecu].forEach(p => L.push(`  [${p.done?"x":" "}] ${p.title}`, `      ${p.param}: ${p.original||"?"}  ->  ${p.value}`));
+    L.push("  -> Speichern, dann Code FDL", "");
+  }
+  if (v.notes) L.push("Notizen:", v.notes);
+  return L.join("\r\n");
+}
+const stamp = () => new Date().toISOString().slice(0,10);
+$("#exportTxt").onclick = () => state.plan.length ? download(`idrive6-checkliste-${stamp()}.txt`, checklist(), "text/plain") : toast("Plan ist leer");
+$("#copyTxt").onclick = async () => { try { await navigator.clipboard.writeText(checklist()); toast("Kopiert"); } catch(e){ toast("Kopieren nicht möglich"); } };
+$("#exportCsv").onclick = () => {
+  if (!state.plan.length) return toast("Plan ist leer");
+  const q = s => `"${String(s??"").replace(/"/g,'""')}"`;
+  const rows = [["Erledigt","Funktion","Steuergeraet","Parameter","Original","Neu"].join(";"),
+    ...state.plan.map(p=>[p.done?"ja":"nein",p.title,p.ecu,p.param,p.original,p.value].map(q).join(";"))];
+  download(`idrive6-plan-${stamp()}.csv`, "﻿"+rows.join("\r\n"), "text/csv");
+};
+$("#exportJson").onclick = () => download(`idrive6-projekt-${stamp()}.json`, JSON.stringify(state,null,2), "application/json");
+$("#importJson").onchange = e => {
+  const f=e.target.files[0]; if (!f) return;
+  f.text().then(t => { const s=JSON.parse(t); if (!s.plan || !s.vehicle) throw 0; state=s; save(); loadVehicle(); renderAll(); toast("Projekt geladen"); })
+   .catch(()=>toast("Ungültige Datei")); e.target.value="";
+};
+$("#resetAll").onclick = () => { if (!confirm("Fahrzeugprofil und Plan wirklich löschen?")) return;
+  state={ vehicle:{ ecu:"HU_NBT2", hu:"NBT EVO ID6" }, plan:[] }; save();
+  VFIELDS.forEach(f=>$("#v_"+f).value=""); loadVehicle(); renderAll(); };
+
+function renderAll(){ renderCatalog(); renderPlan(); }
+loadVehicle(); renderAll();
+</script>
+</body>
+</html>
